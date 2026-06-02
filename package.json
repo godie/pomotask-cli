@@ -19,12 +19,13 @@
     "sync-types": "node scripts/sync-types.mjs"
   },
   "dependencies": {
-    "commander": "^13.1.0",
-    "convex": "^1.19.0"
+    "commander": "^15.0.0",
+    "convex": "^1.40.0"
   },
   "devDependencies": {
-    "@types/node": "^22.13.9",
-    "typescript": "^5.8.2",
-    "vitest": "^3.0.9"
+    "@types/node": "^22.19.19",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.16",
+    "vitest": "^4.1.8"
   }
 }

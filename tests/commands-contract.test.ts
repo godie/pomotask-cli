@@ -303,6 +303,9 @@ describe("task comment - contract tests", () => {
   });
 
   it("should output valid JSON with all required fields", async () => {
+    const client = getMockClient();
+    client.mutation.mockResolvedValue({ _id: "comment-1", message: "Need clarification" });
+
     await commentTask({ taskId: "task-1", type: "clarification", message: "Need clarification" });
 
     expect(writeJson).toHaveBeenCalledWith(
@@ -335,6 +338,16 @@ describe("agent register - contract tests", () => {
   });
 
   it("should output valid JSON with all required fields", async () => {
+    const client = getMockClient();
+    client.mutation.mockResolvedValue({
+      _id: "agent-new-123",
+      name: "codex-1",
+      type: "codex",
+      capabilities: ["codegen", "refactor"],
+      status: "active",
+      lastSeenAt: Date.now(),
+    });
+
     await registerAgent({ name: "codex-1", type: "codex", capabilities: "codegen,refactor" });
 
     expect(writeJson).toHaveBeenCalledWith(
@@ -363,6 +376,16 @@ describe("agent register - contract tests", () => {
   });
 
   it("should handle empty capabilities", async () => {
+    const client = getMockClient();
+    client.mutation.mockResolvedValue({
+      _id: "agent-new-456",
+      name: "codex-1",
+      type: "codex",
+      capabilities: [],
+      status: "active",
+      lastSeenAt: Date.now(),
+    });
+
     await registerAgent({ name: "codex-1", type: "codex", capabilities: "" });
 
     expect(writeJson).toHaveBeenCalledWith(
@@ -381,6 +404,13 @@ describe("agent heartbeat - contract tests", () => {
   });
 
   it("should output valid JSON with all required fields", async () => {
+    const client = getMockClient();
+    client.mutation.mockResolvedValue({
+      agentId: "agent-1",
+      status: "alive",
+      lastSeenAt: Date.now(),
+    });
+
     await sendHeartbeat();
 
     expect(writeJson).toHaveBeenCalledWith(
@@ -402,6 +432,18 @@ describe("agent status - contract tests", () => {
   });
 
   it("should output valid JSON with all required fields", async () => {
+    const client = getMockClient();
+    client.query.mockResolvedValue({
+      agentId: "agent-1",
+      name: "codex-1",
+      type: "codex",
+      status: "active",
+      capabilities: ["codegen"],
+      lastSeenAt: Date.now(),
+      tasksClaimed: 5,
+      tasksCompleted: 3,
+    });
+
     await getAgentStatus();
 
     expect(writeJson).toHaveBeenCalledWith(

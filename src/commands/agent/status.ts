@@ -2,31 +2,34 @@
  * agent/status.ts — Get agent status
  *
  * Retrieves status for the current agent.
- * Backend function not yet implemented — uses local placeholder.
  */
 
-import { getAgentId } from "../../lib/convex.js";
+import { getConvexClient, withTimeout, getAgentId } from "../../lib/convex.js";
 import { InvalidAgentError, NetworkError } from "../../lib/errors.js";
 import { writeJson } from "../../lib/output.js";
 
 export async function getAgentStatus(): Promise<void> {
   try {
     const agentId = getAgentId();
+    const client = getConvexClient();
 
-    // TODO: Backend agent status function not yet implemented
-    // When api.agents.getAgentStatus is available:
-    // const client = getConvexClient();
-    // const status = await withTimeout(client.query(api.agents.getAgentStatus, { agentId }));
+    const result = await withTimeout(
+      client.query("agents:getAgentStatus" as any, {
+        agentId: agentId as any,
+      }),
+    );
+
+    const status = result as Record<string, unknown> | null;
 
     writeJson({
       ok: true,
       command: "agent status",
-      data: {
+      data: status ?? {
         agentId,
-        status: "active",
+        status: "unknown",
         tasksClaimed: 0,
         tasksCompleted: 0,
-        lastActive: new Date().toISOString(),
+        lastActive: Date.now(),
       },
     });
   } catch (err) {

@@ -2,11 +2,11 @@
  * agent/register.ts — Register a new agent
  *
  * Registers an agent with name, type, and capabilities.
- * Backend function not yet implemented — uses local placeholder.
  */
 
 import { writeJson } from "../../lib/output.js";
 import { NetworkError, ValidationError } from "../../lib/errors.js";
+import { getConvexClient, withTimeout } from "../../lib/convex.js";
 
 export interface RegisterAgentOptions {
   name: string;
@@ -35,26 +35,28 @@ export async function registerAgent(options: RegisterAgentOptions): Promise<void
       ? parseCapabilities(options.capabilities)
       : [];
 
-    // TODO: Backend agent register function not yet implemented
-    // When api.agents.registerAgent is available:
-    // const client = getConvexClient();
-    // const result = await withTimeout(
-    //   client.mutation(api.agents.registerAgent, {
-    //     name: options.name,
-    //     type: options.type,
-    //     capabilities,
-    //   }),
-    // );
+    const client = getConvexClient();
+
+    const result = await withTimeout(
+      client.mutation("agents:registerAgent" as any, {
+        name: options.name,
+        type: options.type,
+        capabilities,
+      }),
+    );
+
+    const agent = result as Record<string, unknown> | null;
 
     writeJson({
       ok: true,
       command: "agent register",
       data: {
-        agentId: `agent-${Date.now()}`,
+        agentId: agent?._id as string ?? `agent-${Date.now()}`,
         name: options.name,
         type: options.type,
         capabilities,
-        registeredAt: new Date().toISOString(),
+        status: agent?.status as string ?? "active",
+        registeredAt: agent?.lastSeenAt as number ?? Date.now(),
       },
     });
   } catch (err) {
