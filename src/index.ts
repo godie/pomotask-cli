@@ -3,6 +3,7 @@
 import { Command } from "commander";
 import { writeStderr } from "./lib/output.js";
 import { mapError } from "./lib/errors.js";
+import { closeClient } from "./lib/convex.js";
 import { listTasks } from "./commands/task/list.js";
 import { claimTask } from "./commands/task/claim.js";
 import { reportProgress } from "./commands/task/progress.js";
@@ -128,7 +129,10 @@ agent
 
 // ── run ───────────────────────────────────────────────────────────────
 
-program.parseAsync(process.argv).catch((err) => {
+program.parseAsync(process.argv).then(() => {
+  closeClient();
+}).catch((err) => {
+  closeClient();
   const mapped = mapError(err);
   writeStderr(mapped.message);
   process.exit(mapped.exitCode);

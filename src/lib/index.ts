@@ -1,10 +1,17 @@
 /**
- * Normalize a progress message for Convex.
- * - Collapses repeated whitespace
- * - Collapses newlines into spaces
- * - Truncates to 280 characters
+ * Shared utilities for the Pomotask CLI.
  */
-export function normalizeProgressMessage(raw: string): string {
+
+/**
+ * Normalize a progress message for Convex.
+ * - Collapses repeated whitespace into single spaces
+ * - Collapses newlines into spaces
+ * - Truncates to maxLength characters with ellipsis
+ */
+export function normalizeProgressMessage(raw: string, maxLength = 280): string {
   const collapsed = raw.replace(/\s+/g, " ").trim();
-  return collapsed.slice(0, 280);
+  if (collapsed.length > maxLength) {
+    return collapsed.substring(0, maxLength - 3) + "...";
+  }
+  return collapsed;
 }

@@ -1,11 +1,12 @@
 /**
  * task/fail.ts — Mark a task as failed
- * 
+ *
  * Marks a task as failed with a reason.
  */
 
 import { writeJson } from "../../lib/output.js";
-import { NetworkError, ValidationError } from "../../lib/errors.js";
+import { NetworkError, ValidationError, InvalidAgentError } from "../../lib/errors.js";
+import { getConvexClient, withTimeout, getAgentId } from "../../lib/convex.js";
 
 export interface FailTaskOptions {
   taskId: string;
@@ -14,19 +15,21 @@ export interface FailTaskOptions {
 
 export async function failTask(options: FailTaskOptions): Promise<void> {
   try {
-    // Validate inputs
     if (!options.reason) {
       throw new ValidationError("--reason is required");
     }
-    
-    // TODO: Call actual Convex mutation when types are synced
-    // const convex = getConvexClient();
-    // await convex.mutation("api:tasks.fail", {
-    //   taskId: options.taskId,
-    //   agentId: AGENT_ID,
-    //   reason: options.reason,
-    // });
-    
+
+    const agentId = getAgentId();
+    const client = getConvexClient();
+
+    await withTimeout(
+      client.mutation("tasks:failTask" as any, {
+        taskId: options.taskId as any,
+        agentId: agentId as any,
+        reason: options.reason,
+      }),
+    );
+
     writeJson({
       ok: true,
       command: "task fail",
@@ -34,7 +37,7 @@ export async function failTask(options: FailTaskOptions): Promise<void> {
       reason: options.reason,
     });
   } catch (err) {
-    if (err instanceof ValidationError || err instanceof NetworkError) {
+    if (err instanceof ValidationError || err instanceof InvalidAgentError) {
       throw err;
     }
     throw new NetworkError(err instanceof Error ? err.message : "Failed to mark task as failed");

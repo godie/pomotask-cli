@@ -1,7 +1,8 @@
 /**
  * agent/register.ts — Register a new agent
- * 
+ *
  * Registers an agent with name, type, and capabilities.
+ * Backend function not yet implemented — uses local placeholder.
  */
 
 import { writeJson } from "../../lib/output.js";
@@ -13,9 +14,6 @@ export interface RegisterAgentOptions {
   capabilities: string;
 }
 
-/**
- * Parse capabilities from comma-separated string to array
- */
 function parseCapabilities(capabilitiesStr: string): string[] {
   return capabilitiesStr
     .split(",")
@@ -25,29 +23,29 @@ function parseCapabilities(capabilitiesStr: string): string[] {
 
 export async function registerAgent(options: RegisterAgentOptions): Promise<void> {
   try {
-    // Validate required fields
     if (!options.name || options.name.trim() === "") {
       throw new ValidationError("--name is required");
     }
-    
+
     if (!options.type || options.type.trim() === "") {
       throw new ValidationError("--type is required");
     }
-    
-    // Parse capabilities
+
     const capabilities = options.capabilities
       ? parseCapabilities(options.capabilities)
       : [];
-    
-    // TODO: Call actual Convex mutation when types are synced
-    // const convex = getConvexClient();
-    // const result = await convex.mutation("api:agents.registerAgent", {
-    //   name: options.name,
-    //   type: options.type,
-    //   capabilities,
-    // });
-    
-    // Placeholder response
+
+    // TODO: Backend agent register function not yet implemented
+    // When api.agents.registerAgent is available:
+    // const client = getConvexClient();
+    // const result = await withTimeout(
+    //   client.mutation(api.agents.registerAgent, {
+    //     name: options.name,
+    //     type: options.type,
+    //     capabilities,
+    //   }),
+    // );
+
     writeJson({
       ok: true,
       command: "agent register",
