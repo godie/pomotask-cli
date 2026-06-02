@@ -1,12 +1,12 @@
 /**
  * task/list.ts — List available tasks
- * 
+ *
  * Lists tasks filtered by status and/or type.
  */
 
-import { writeJson } from "../../lib/output.js";
-import { NetworkError } from "../../lib/errors.js";
-import { OutputFormat } from "../../lib/output.js";
+import { writeJson, OutputFormat } from "../../lib/output.js";
+import { NetworkError, InvalidAgentError } from "../../lib/errors.js";
+import { getConvexClient, withTimeout } from "../../lib/convex.js";
 
 export interface ListTaskOptions {
   status?: string;
@@ -14,37 +14,35 @@ export interface ListTaskOptions {
   format?: OutputFormat;
 }
 
-/**
- * Sanitize filter value - escape special characters for Convex query safety
- */
 function sanitizeFilter(value: string): string {
-  // Basic sanitization: remove potentially dangerous characters
-  // that could affect Convex queries
   return value.replace(/[&|!(){}[\]^"~*?:\\/]/g, "");
 }
 
 export async function listTasks(options: ListTaskOptions): Promise<void> {
   try {
-    // Sanitize filters if provided
-    const sanitizedFilters = {
-      status: options.status ? sanitizeFilter(options.status) : undefined,
-      type: options.type ? sanitizeFilter(options.type) : undefined,
-    };
-    
-    // TODO: Call actual Convex query when types are synced
-    // const convex = getConvexClient();
-    // const tasks = await convex.query("api:tasks.listTasks", { ...sanitizedFilters });
-    
-    // Placeholder response for now - will work with synced types
-    // Note: In human format, we might want to use formatHuman but for now
-    // we focus on the JSON contract.
+    const sanitizedStatus = options.status ? sanitizeFilter(options.status) : undefined;
+    const sanitizedType = options.type ? sanitizeFilter(options.type) : undefined;
+    const client = getConvexClient();
+
+    const tasks = await withTimeout(
+      client.query("tasks:listByStatus" as any, {
+        status: sanitizedStatus || "",
+      }),
+    );
+
     writeJson({
       ok: true,
       command: "task list",
-      data: [],
-      filters: sanitizedFilters,
+      data: tasks,
+      filters: {
+        status: sanitizedStatus,
+        type: sanitizedType,
+      },
     });
   } catch (err) {
+    if (err instanceof InvalidAgentError) {
+      throw err;
+    }
     throw new NetworkError(err instanceof Error ? err.message : "Failed to list tasks");
   }
 }

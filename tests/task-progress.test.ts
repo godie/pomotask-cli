@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeProgressMessage } from "../src/commands/task/progress.js";
+import { normalizeProgressMessage } from "../src/lib/index.js";
 
 describe("task progress - normalizeProgressMessage", () => {
   it("should normalize to single line", () => {
@@ -20,7 +20,7 @@ describe("task progress - normalizeProgressMessage", () => {
     expect(result).toBe("trimmed");
   });
 
-  it("should truncate to 280 chars", () => {
+  it("should truncate to 280 chars with ellipsis", () => {
     const input = "A".repeat(300);
     const result = normalizeProgressMessage(input);
     expect(result.length).toBe(280);
@@ -39,7 +39,7 @@ describe("task progress - normalizeProgressMessage", () => {
     expect(result).toBe("");
   });
 
-  it("should handle custom max length", () => {
+  it("should handle custom max length with ellipsis", () => {
     const input = "A".repeat(50);
     const result = normalizeProgressMessage(input, 20);
     expect(result.length).toBe(20);

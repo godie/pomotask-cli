@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { InvalidAgentError } from "../src/lib/errors.js";
 import { EXIT_CODES } from "../src/lib/exitcodes.js";
 
@@ -26,47 +26,21 @@ describe("convex.ts environment validation", () => {
     });
   });
 
-  describe("Environment validation logic", () => {
-    it("should detect missing CONVEX_URL", () => {
-      const convexUrl = undefined as unknown as string;
-      const agentId = "test-agent";
-      
-      const hasConvexUrl = Boolean(convexUrl);
-      const hasAgentId = Boolean(agentId);
-      
-      expect(hasConvexUrl).toBe(false);
-      expect(hasAgentId).toBe(true);
-      
-      if (!hasConvexUrl || !hasAgentId) {
-        const message = !hasConvexUrl ? "CONVEX_URL is required" : "POMOTASK_AGENT_ID is required";
-        expect(message).toBe("CONVEX_URL is required");
-      }
+  describe("getAgentId", () => {
+    beforeEach(() => {
+      vi.unstubAllEnvs();
     });
 
-    it("should detect missing POMOTASK_AGENT_ID", () => {
-      const convexUrl = "https://test.convex.cloud";
-      const agentId = undefined as unknown as string;
-      
-      const hasConvexUrl = Boolean(convexUrl);
-      const hasAgentId = Boolean(agentId);
-      
-      expect(hasConvexUrl).toBe(true);
-      expect(hasAgentId).toBe(false);
-      
-      if (!hasConvexUrl || !hasAgentId) {
-        const message = !hasConvexUrl ? "CONVEX_URL is required" : "POMOTASK_AGENT_ID is required";
-        expect(message).toBe("POMOTASK_AGENT_ID is required");
-      }
+    it("should throw InvalidAgentError when POMOTASK_AGENT_ID is not set", async () => {
+      vi.stubEnv("POMOTASK_AGENT_ID", "");
+      const { getAgentId } = await import("../src/lib/convex.js");
+      expect(() => getAgentId()).toThrow(InvalidAgentError);
     });
 
-    it("should pass when both env vars are present", () => {
-      const convexUrl = "https://test.convex.cloud";
-      const agentId = "test-agent-123";
-      
-      const hasConvexUrl = Boolean(convexUrl);
-      const hasAgentId = Boolean(agentId);
-      
-      expect(hasConvexUrl && hasAgentId).toBe(true);
+    it("should return agent ID when POMOTASK_AGENT_ID is set", async () => {
+      vi.stubEnv("POMOTASK_AGENT_ID", "test-agent-123");
+      const { getAgentId } = await import("../src/lib/convex.js");
+      expect(getAgentId()).toBe("test-agent-123");
     });
   });
 

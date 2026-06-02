@@ -1,38 +1,34 @@
 /**
  * agent/heartbeat.ts — Send agent heartbeat
- * 
+ *
  * Sends a heartbeat to indicate the agent is alive.
+ * Backend function not yet implemented — uses local placeholder.
  */
 
-import { AGENT_ID } from "../../lib/convex.js";
-import { writeJson } from "../../lib/output.js";
+import { getAgentId } from "../../lib/convex.js";
 import { InvalidAgentError, NetworkError } from "../../lib/errors.js";
+import { writeJson } from "../../lib/output.js";
 
 export async function sendHeartbeat(): Promise<void> {
   try {
-    // Validate that agent ID is configured
-    if (!AGENT_ID) {
-      throw new InvalidAgentError("POMOTASK_AGENT_ID is required for heartbeat");
-    }
-    
-    // TODO: Call actual Convex mutation when types are synced
-    // const convex = getConvexClient();
-    // const result = await convex.mutation("api:agents.heartbeatTask", {
-    //   agentId: AGENT_ID,
-    // });
-    
-    // Placeholder response
+    const agentId = getAgentId();
+
+    // TODO: Backend agent heartbeat function not yet implemented
+    // When api.agents.heartbeatAgent is available:
+    // const client = getConvexClient();
+    // await withTimeout(client.mutation(api.agents.heartbeatAgent, { agentId }));
+
     writeJson({
       ok: true,
       command: "agent heartbeat",
       data: {
-        agentId: AGENT_ID,
+        agentId,
         status: "alive",
         lastHeartbeat: new Date().toISOString(),
       },
     });
   } catch (err) {
-    if (err instanceof InvalidAgentError || err instanceof NetworkError) {
+    if (err instanceof InvalidAgentError) {
       throw err;
     }
     throw new NetworkError(err instanceof Error ? err.message : "Failed to send heartbeat");

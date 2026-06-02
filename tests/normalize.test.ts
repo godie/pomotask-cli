@@ -16,10 +16,11 @@ describe("normalizeProgressMessage", () => {
     expect(normalizeProgressMessage("  hello  ")).toBe("hello");
   });
 
-  it("should truncate to 280 characters", () => {
+  it("should truncate to 280 characters with ellipsis", () => {
     const long = "a".repeat(300);
     const result = normalizeProgressMessage(long);
     expect(result.length).toBe(280);
+    expect(result.endsWith("...")).toBe(true);
   });
 
   it("should pass short messages through unchanged", () => {
@@ -28,5 +29,12 @@ describe("normalizeProgressMessage", () => {
 
   it("should handle empty string", () => {
     expect(normalizeProgressMessage("")).toBe("");
+  });
+
+  it("should handle custom max length with ellipsis", () => {
+    const input = "A".repeat(50);
+    const result = normalizeProgressMessage(input, 20);
+    expect(result.length).toBe(20);
+    expect(result.endsWith("...")).toBe(true);
   });
 });

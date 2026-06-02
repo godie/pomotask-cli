@@ -1,10 +1,10 @@
 /**
  * task/claim.ts — Claim an available task
- * 
+ *
  * Claims a task of the specified type for the current agent.
  */
 
-import { CONVEX_URL, AGENT_ID } from "../../lib/convex.js";
+import { getConvexClient, withTimeout, getAgentId } from "../../lib/convex.js";
 import { writeJson, OutputFormat } from "../../lib/output.js";
 import { NetworkError, NoTasksAvailableError, ValidationError, InvalidAgentError } from "../../lib/errors.js";
 
@@ -15,54 +15,35 @@ export interface ClaimTaskOptions {
 
 export async function claimTask(options: ClaimTaskOptions): Promise<void> {
   try {
-    // Validate task type is not empty
     if (!options.type || options.type.trim() === "") {
       throw new ValidationError("--type is required");
     }
-    
-    // Validate CONVEX_URL is set
-    if (!CONVEX_URL) {
-      throw new InvalidAgentError("CONVEX_URL is required");
-    }
-    
-    // Validate POMOTASK_AGENT_ID is set
-    if (!AGENT_ID) {
-      throw new InvalidAgentError("POMOTASK_AGENT_ID is required");
-    }
-    
-    // TODO: Call actual Convex mutation when types are synced
-    // const convex = getConvexClient();
-    // const result = await convex.mutation("api:tasks.claimTask", {
-    //   agentId: AGENT_ID,
-    //   type: options.type,
-    // });
-    
-    // Stub: allow testing "no tasks" scenario via environment variable
-    // In production, this would come from the Convex mutation result
-    const simulateNoTasks = process.env.POMOTASK_SIMULATE_NO_TASKS === "true";
-    const result = simulateNoTasks ? null : { 
-      id: "abc123", 
-      title: "Refactor auth module",
-      type: options.type,
-      projectId: "xyz789",
-      branchName: "refactor-auth-module-abc123",
-      baseBranch: "main"
-    };
-    
+
+    const agentId = getAgentId();
+    const client = getConvexClient();
+
+    const result = await withTimeout(
+      client.mutation("tasks:claimTask" as any, {
+        agentId: agentId as any,
+        type: options.type,
+      }),
+    );
+
     if (!result) {
       throw new NoTasksAvailableError();
     }
-    
-    // The context doc shows a flat structure for a successful claim
+
+    const task = result as Record<string, unknown>;
+
     writeJson({
       ok: true,
       command: "task claim",
-      id: result.id,
-      title: result.title,
+      id: task._id as string,
+      title: task.title as string,
       type: options.type,
-      projectId: result.projectId,
-      branchName: result.branchName,
-      baseBranch: result.baseBranch
+      projectId: task.projectId as string,
+      branchName: task.branchName as string | undefined,
+      baseBranch: task.baseBranch as string | undefined,
     });
   } catch (err) {
     if (err instanceof NoTasksAvailableError || err instanceof ValidationError || err instanceof InvalidAgentError) {
