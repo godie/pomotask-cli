@@ -2,11 +2,11 @@
  * task/comment.ts — Add a comment to a task
  *
  * Adds a comment to a task with type and message.
- * Backend function not yet implemented — uses local placeholder.
  */
 
 import { writeJson } from "../../lib/output.js";
-import { NetworkError, ValidationError } from "../../lib/errors.js";
+import { NetworkError, ValidationError, InvalidAgentError } from "../../lib/errors.js";
+import { getConvexClient, withTimeout, getAgentId } from "../../lib/convex.js";
 
 export interface CommentTaskOptions {
   taskId: string;
@@ -38,18 +38,18 @@ export async function commentTask(options: CommentTaskOptions): Promise<void> {
       throw new ValidationError("Comment message cannot be empty.");
     }
 
-    // TODO: Backend comment function not yet implemented
-    // When api.comments.addComment is available:
-    // const client = getConvexClient();
-    // await withTimeout(
-    //   client.mutation(api.comments.addComment, {
-    //     taskId: options.taskId,
-    //     authorId: getAgentId(),
-    //     authorType: "agent",
-    //     type: options.type,
-    //     message: options.message,
-    //   }),
-    // );
+    const agentId = getAgentId();
+    const client = getConvexClient();
+
+    await withTimeout(
+      client.mutation("comments:addComment" as any, {
+        taskId: options.taskId as any,
+        authorId: agentId,
+        authorType: "agent",
+        type: options.type,
+        message: options.message,
+      }),
+    );
 
     writeJson({
       ok: true,
@@ -59,7 +59,7 @@ export async function commentTask(options: CommentTaskOptions): Promise<void> {
       message: options.message,
     });
   } catch (err) {
-    if (err instanceof ValidationError || err instanceof NetworkError) {
+    if (err instanceof ValidationError || err instanceof NetworkError || err instanceof InvalidAgentError) {
       throw err;
     }
     throw new NetworkError(err instanceof Error ? err.message : "Failed to add comment");
