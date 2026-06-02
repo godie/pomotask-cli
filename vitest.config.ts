@@ -11,7 +11,6 @@ export default defineConfig({
       exclude: [
         "src/index.ts",
         "src/lib/convex/_generated/**",
-        "src/commands/**/*.ts",
       ],
     },
   },
